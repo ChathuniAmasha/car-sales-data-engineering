@@ -1,0 +1,184 @@
+CREATE OR ALTER PROCEDURE usp_load_dim_model
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Model_ID,
+            Model_Category
+        FROM stg_sales_cleaned
+        WHERE Model_ID IS NOT NULL
+    )
+    UPDATE d
+    SET d.Model_Category = s.Model_Category
+    FROM dim_model d
+    INNER JOIN src s
+        ON d.Model_ID = s.Model_ID
+    WHERE ISNULL(d.Model_Category, '') <> ISNULL(s.Model_Category, '');
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Model_ID,
+            Model_Category
+        FROM stg_sales_cleaned
+        WHERE Model_ID IS NOT NULL
+    )
+    INSERT INTO dim_model (Model_ID, Model_Category)
+    SELECT
+        s.Model_ID,
+        s.Model_Category
+    FROM src s
+    WHERE NOT EXISTS
+    (
+        SELECT 1
+        FROM dim_model d
+        WHERE d.Model_ID = s.Model_ID
+    );
+END;
+
+
+CREATE OR ALTER PROCEDURE usp_load_dim_branch
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Branch_ID,
+            BranchName
+        FROM stg_sales_cleaned
+        WHERE Branch_ID IS NOT NULL
+    )
+    UPDATE d
+    SET d.BranchName = s.BranchName
+    FROM dim_branch d
+    INNER JOIN src s
+        ON d.Branch_ID = s.Branch_ID
+    WHERE ISNULL(d.BranchName, '') <> ISNULL(s.BranchName, '');
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Branch_ID,
+            BranchName
+        FROM stg_sales_cleaned
+        WHERE Branch_ID IS NOT NULL
+    )
+    INSERT INTO dim_branch (Branch_ID, BranchName)
+    SELECT
+        s.Branch_ID,
+        s.BranchName
+    FROM src s
+    WHERE NOT EXISTS
+    (
+        SELECT 1
+        FROM dim_branch d
+        WHERE d.Branch_ID = s.Branch_ID
+    );
+END;
+
+CREATE OR ALTER PROCEDURE usp_load_dim_dealer
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Dealer_ID,
+            DealerName
+        FROM stg_sales_cleaned
+        WHERE Dealer_ID IS NOT NULL
+    )
+    UPDATE d
+    SET d.DealerName = s.DealerName
+    FROM dim_dealer d
+    INNER JOIN src s
+        ON d.Dealer_ID = s.Dealer_ID
+    WHERE ISNULL(d.DealerName, '') <> ISNULL(s.DealerName, '');
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Dealer_ID,
+            DealerName
+        FROM stg_sales_cleaned
+        WHERE Dealer_ID IS NOT NULL
+    )
+    INSERT INTO dim_dealer (Dealer_ID, DealerName)
+    SELECT
+        s.Dealer_ID,
+        s.DealerName
+    FROM src s
+    WHERE NOT EXISTS
+    (
+        SELECT 1
+        FROM dim_dealer d
+        WHERE d.Dealer_ID = s.Dealer_ID
+    );
+END;
+
+CREATE OR ALTER PROCEDURE usp_load_dim_date
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH src AS
+    (
+        SELECT DISTINCT
+            Date_ID
+        FROM stg_sales_cleaned
+        WHERE Date_ID IS NOT NULL
+    )
+    INSERT INTO dim_date (Date_ID, Day_No, Month_No, Year_No)
+    SELECT
+        s.Date_ID,
+        DAY(s.Date_ID)   AS Day_No,
+        MONTH(s.Date_ID) AS Month_No,
+        YEAR(s.Date_ID)  AS Year_No
+    FROM src s
+    WHERE NOT EXISTS
+    (
+        SELECT 1
+        FROM dim_date d
+        WHERE d.Date_ID = s.Date_ID
+    );
+END;
+
+CREATE OR ALTER PROCEDURE usp_load_fact_sales
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO fact_sales
+    (
+        dim_model_key,
+        dim_branch_key,
+        dim_dealer_key,
+        dim_date_key,
+        Revenue,
+        Units_Sold,
+        RevPerUnit
+    )
+    SELECT
+        dm.dim_model_key,
+        db.dim_branch_key,
+        dd.dim_dealer_key,
+        dt.dim_date_key,
+        s.Revenue,
+        s.Units_Sold,
+        s.RevPerUnit
+    FROM stg_sales_cleaned s
+    INNER JOIN dim_model dm
+        ON s.Model_ID = dm.Model_ID
+    INNER JOIN dim_branch db
+        ON s.Branch_ID = db.Branch_ID
+    INNER JOIN dim_dealer dd
+        ON s.Dealer_ID = dd.Dealer_ID
+    INNER JOIN dim_date dt
+        ON s.Date_ID = dt.Date_ID;
+END;

@@ -1,0 +1,45 @@
+using spark read data in rawdata folder inside bronze
+then do data transformation
+	split the Model_ID column delimeter is - get only the first part
+	new column : RevPerUnit =  Revenue/Units_Sold
+	ADHOC ANALYSIS - HOW MANY UNITS OF EACH BRANDS GOT SOLD EVERY YEAR
+then write data to silver as parquet format
+
+
+DATA MODELING - star schema
+create flag parameter- flag is needed to tell our notebooks that if this is initial run or incremental run
+creating dimentions - dim_model_table = model_id, model_category, surrogate-key
+
+        1. create gold.dim_model table:
+	if the table does not exist then we need to select model_id, model_category, dim-key(new column) columns 
+	where 1=0 so that we can get the column names only.
+
+bringing records from existing table to create a new dim_model_table- do a left join with created gold.dim_model_table from another table where it
+contains all the records relating to the selected columns.
+
+filtering new records and old records - now to create our own surrogate key we get the columns model_id and model_category where the
+dim-key column shows as null at initial load
+
+we set max_value as 0 if the incremental flag is 0 otherwise take the max of dim_key from gol.dim_model table
+
+creating surrogating key-
+surrogate_key = max_value + (1,2,3...)
+
+SCD TYPE -1 (UPSERT- update + insert)
+create final table
+if the gold.dim_model_table exists then take that table else 
+then union the old table data 
+
+the final table should include model_id, model_category and the surrogate key which will update if the key already exist else 
+iinsert the records.
+
+clear more dimention tables- for Branch_ID , BranchName,dim_branch_key
+				Dealer_ID,DealerName, dim_dealer_key
+				Date_ID, dim_date_key
+
+Now finally join the created dimention tables dim keys along with the measure columns as fact table which the dim_keys will be 
+primary keys: the measure columns- Revenue, Units_Sold,RevPerUnit
+
+Now create the workflow pipeline to create the fact table in gold by taking data in to silver from bronze in the datalake.
+
+	

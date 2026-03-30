@@ -1,0 +1,75 @@
+CREATE TABLE stg_sales_cleaned (
+    Date_ID           date,
+    Day               int,
+    Month             int,
+    Year              int,
+    Branch_ID         varchar(50),
+    BranchName        varchar(100),
+    Dealer_ID         varchar(50),
+    DealerName        varchar(100),
+    Model_ID          varchar(50),
+    Product_Name      varchar(100),
+    Model_Category    varchar(100),
+    Revenue           decimal(18,2),
+    Units_Sold        int,
+    RevPerUnit        decimal(18,2)
+);
+
+ALTER TABLE stg_sales_cleaned
+DROP COLUMN Date_ID;
+
+ALTER TABLE stg_sales_cleaned
+ADD Date_ID varchar(50);
+
+ALTER TABLE stg_sales_cleaned
+DROP COLUMN Model_Category;
+
+ALTER TABLE stg_sales_cleaned
+ADD Model_category varchar(100);
+
+CREATE TABLE dim_model (
+    dim_model_key     int identity(1,1) primary key,
+    Model_ID          varchar(50) not null,
+    Model_Category    varchar(100) null
+);
+
+CREATE TABLE dim_branch (
+    dim_branch_key    int identity(1,1) primary key,
+    Branch_ID         varchar(50) not null,
+    BranchName        varchar(100) null
+);
+
+CREATE TABLE dim_dealer (
+    dim_dealer_key    int identity(1,1) primary key,
+    Dealer_ID         varchar(50) not null,
+    DealerName        varchar(100) null
+);
+
+CREATE TABLE dim_date (
+    dim_date_key      int identity(1,1) primary key,
+    Date_ID           date not null,
+    Day_No            int,
+    Month_No          int,
+    Year_No           int
+);
+
+DROP TABLE dim_date;
+
+CREATE TABLE dim_date (
+    dim_date_key      int identity(1,1) primary key,
+    Date_ID           varchar(50) not null,
+    Day_No            int,
+    Month_No          int,
+    Year_No           int
+);
+
+CREATE TABLE fact_sales (
+    fact_sales_key    int identity(1,1) primary key,
+    dim_model_key     int not null,
+    dim_branch_key    int not null,
+    dim_dealer_key    int not null,
+    dim_date_key      int not null,
+    Revenue           decimal(18,2),
+    Units_Sold        int,
+    RevPerUnit        decimal(18,2)
+);
